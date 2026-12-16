@@ -1,0 +1,7 @@
+# Contribuir
+
+1. Crea `skills/<nombre-kebab-case>/SKILL.md` con `name` igual al nombre del directorio y `description` con los casos de activación. Sigue la [especificación](https://agentskills.io/specification). Añade una fila al catálogo.
+2. Redacta instrucciones accionables, usa rutas relativas a la skill y referencia los detalles bajo demanda. Conserva plantillas y scripts dentro del paquete para poder instalarlo individualmente. Si añades dependencias, indica para qué se usan y su fuente oficial.
+3. Valida el frontmatter con el [validador de referencia `skills-ref`](https://github.com/agentskills/agentskills/tree/main/skills-ref): `skills-ref validate skills/<nombre>`. Prueba un prompt que deba cargar la skill y otro que no pertenezca a su alcance.
+4. Para `rust-project-structuring`, ejecuta desde la raíz del repositorio `& ./skills/rust-project-structuring/scripts/smoke-test.ps1 -ValidateRust`. Comprueba en Windows la interfaz según [la referencia de validación](skills/rust-project-structuring/references/validation.md). Si cambias una plantilla Rust, ejecuta `cargo fmt --all` en el demo y transfiere únicamente los cambios de formato a las plantillas.
+5. Revisa `git diff --check` y el diff. Excluye medios no autorizados, credenciales, la configuración local de los agentes y artefactos de prueba. Envía un cambio enfocado por pull request e indica qué comprobaciones ejecutaste.

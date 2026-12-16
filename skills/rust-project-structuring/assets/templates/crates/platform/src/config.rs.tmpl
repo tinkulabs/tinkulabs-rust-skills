@@ -1,0 +1,194 @@
+use std::fs::{self, File, OpenOptions};
+use std::io::{self, Write};
+use std::path::PathBuf;
+
+use directories::ProjectDirs;
+use serde::{Deserialize, Serialize};
+use tempfile::{Builder, NamedTempFile};
+use thiserror::Error;
+
+const SCHEMA_VERSION: u32 = 1;
+const CONFIG_NAME: &str = "@@CONFIG_NAME@@";
+
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ThemePreference {
+    #[default]
+    Dark,
+    Light,
+}
+
+impl ThemePreference {
+    pub fn toggled(self) -> Self {
+        match self {
+            Self::Dark => Self::Light,
+            Self::Light => Self::Dark,
+        }
+    }
+}
+
+#[derive(Debug, Error)]
+pub enum ConfigError {
+    #[error("user configuration directory unavailable")]
+    NoDirectory,
+    #[error("configuration filesystem operation failed")]
+    Io(#[from] io::Error),
+    #[error("invalid configuration document")]
+    Invalid,
+    #[error("unsupported configuration schema version: {0}")]
+    UnsupportedVersion(i64),
+    #[error("configuration serialization failed")]
+    Serialize(#[from] toml::ser::Error),
+}
+
+#[derive(Debug, Clone)]
+pub struct SettingsStore {
+    directory: PathBuf,
+}
+
+#[derive(Deserialize)]
+struct Schema {
+    #[serde(default)]
+    schema_version: i64,
+}
+
+#[derive(Default, Deserialize, Serialize)]
+#[serde(default, deny_unknown_fields)]
+struct Settings {
+    schema_version: u32,
+    theme: ThemePreference,
+}
+
+impl SettingsStore {
+    pub fn discover() -> Result<Self, ConfigError> {
+        let dirs =
+            ProjectDirs::from("com", "tinkulabs", CONFIG_NAME).ok_or(ConfigError::NoDirectory)?;
+        Ok(Self {
+            directory: dirs.config_dir().to_owned(),
+        })
+    }
+
+    pub fn load(&self) -> Result<ThemePreference, ConfigError> {
+        Ok(self.read()?.theme)
+    }
+
+    pub fn save(&self, theme: ThemePreference) -> Result<(), ConfigError> {
+        fs::create_dir_all(&self.directory)?;
+        // Coordinate writers from this application across processes. Never remove the lock file.
+        let lock = OpenOptions::new()
+            .read(true)
+            .write(true)
+            .create(true)
+            .truncate(false)
+            .open(self.directory.join("settings.lock"))?;
+        lock.lock()?;
+
+        let path = self.directory.join("settings.toml");
+        if let Err(error) = self.read() {
+            match error {
+                ConfigError::Invalid => {
+                    let mut backup = Builder::new()
+                        .prefix("settings.invalid-")
+                        .suffix(".toml")
+                        .tempfile_in(&self.directory)?;
+                    io::copy(&mut File::open(&path)?, &mut backup)?;
+                    backup.as_file().sync_all()?;
+                    backup.keep().map_err(|error| error.error)?;
+                }
+                other => return Err(other),
+            }
+        }
+        let settings = Settings {
+            schema_version: SCHEMA_VERSION,
+            theme,
+        };
+        let mut staging = NamedTempFile::new_in(&self.directory)?;
+        staging.write_all(toml::to_string(&settings)?.as_bytes())?;
+        staging.as_file().sync_all()?;
+        staging.persist(path).map_err(|error| error.error)?;
+        Ok(())
+    }
+
+    fn read(&self) -> Result<Settings, ConfigError> {
+        let document = match fs::read_to_string(self.directory.join("settings.toml")) {
+            Ok(document) => document,
+            Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(Settings::default()),
+            Err(error) if error.kind() == io::ErrorKind::InvalidData => {
+                return Err(ConfigError::Invalid);
+            }
+            Err(error) => return Err(error.into()),
+        };
+        let schema: Schema = toml::from_str(&document).map_err(|_| ConfigError::Invalid)?;
+        match schema.schema_version {
+            0 | 1 => {
+                // Version 0 had no required version field; the theme maps directly to v1.
+                toml::from_str(&document).map_err(|_| ConfigError::Invalid)
+            }
+            version => Err(ConfigError::UnsupportedVersion(version)),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn defaults_then_round_trips_and_migrates_on_save() -> Result<(), Box<dyn std::error::Error>> {
+        let temp = tempfile::tempdir()?;
+        let store = SettingsStore {
+            directory: temp.path().to_owned(),
+        };
+        let path = temp.path().join("settings.toml");
+        assert_eq!(store.load()?, ThemePreference::Dark);
+        assert!(!path.exists());
+        fs::write(&path, "theme = 'light'\n")?;
+        assert_eq!(store.load()?, ThemePreference::Light);
+        store.save(ThemePreference::Dark)?;
+        assert_eq!(store.load()?, ThemePreference::Dark);
+        assert!(fs::read_to_string(path)?.contains("schema_version = 1"));
+        Ok(())
+    }
+
+    #[test]
+    fn backs_up_invalid_bytes_before_replacing() -> Result<(), Box<dyn std::error::Error>> {
+        let temp = tempfile::tempdir()?;
+        let store = SettingsStore {
+            directory: temp.path().to_owned(),
+        };
+        let invalid = [0xff];
+        fs::write(temp.path().join("settings.toml"), invalid)?;
+        assert!(matches!(store.load(), Err(ConfigError::Invalid)));
+        store.save(ThemePreference::Light)?;
+        let mut backups = fs::read_dir(temp.path())?
+            .filter_map(Result::ok)
+            .filter(|entry| {
+                entry
+                    .file_name()
+                    .to_string_lossy()
+                    .starts_with("settings.invalid-")
+            });
+        let backup = backups.next().ok_or("missing backup")?;
+        assert_eq!(fs::read(backup.path())?, invalid);
+        assert!(backups.next().is_none());
+        assert_eq!(store.load()?, ThemePreference::Light);
+        Ok(())
+    }
+
+    #[test]
+    fn never_overwrites_a_future_schema() -> Result<(), Box<dyn std::error::Error>> {
+        let temp = tempfile::tempdir()?;
+        let store = SettingsStore {
+            directory: temp.path().to_owned(),
+        };
+        let path = temp.path().join("settings.toml");
+        let future = "schema_version = 2\ntheme = 'future'\n";
+        fs::write(&path, future)?;
+        assert!(matches!(
+            store.save(ThemePreference::Light),
+            Err(ConfigError::UnsupportedVersion(2))
+        ));
+        assert_eq!(fs::read_to_string(path)?, future);
+        Ok(())
+    }
+}

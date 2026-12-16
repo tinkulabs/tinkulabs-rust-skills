@@ -1,0 +1,148 @@
+use engine::account::{Plan, Session};
+use iced::widget::{column, row, scrollable, text};
+use iced::{Alignment, Element, Fill};
+use platform::config::ThemePreference;
+
+use crate::app::PRODUCT_NAME;
+use crate::components::{action, card};
+use crate::icons::{self, Icon};
+use crate::message::Message;
+use crate::state::{App, Control, Notice, Panel, Phase};
+use crate::theme::{
+    self, SPACE_LG, SPACE_MD, SPACE_SM, SPACE_XS, TEXT_LG, TEXT_MD, TEXT_SM, Tokens,
+};
+
+pub fn view(app: &App) -> Element<'_, Message> {
+    let tokens = theme::tokens(app.theme);
+    let mut body = column![card(
+        column![
+            text("Espacio de trabajo").size(TEXT_LG),
+            text("Aquí aparecerán las herramientas del producto.")
+                .size(TEXT_MD)
+                .color(tokens.secondary)
+        ]
+        .spacing(SPACE_XS),
+        tokens,
+        false,
+    )]
+    .spacing(SPACE_SM);
+    if let Some(panel) = app.panel {
+        body = body.push(panel_view(app, panel, tokens));
+    }
+    if let Some((message, error)) = status(app) {
+        let color = if error {
+            tokens.error
+        } else {
+            tokens.secondary
+        };
+        body = body.push(card(text(message).size(TEXT_SM).color(color), tokens, true));
+    }
+
+    column![
+        toolbar(app, tokens),
+        scrollable(body).height(Fill).width(Fill),
+        text(concat!("Tinku Labs · Versión ", env!("CARGO_PKG_VERSION")))
+            .size(TEXT_SM)
+            .color(tokens.secondary),
+    ]
+    .padding(SPACE_LG)
+    .spacing(SPACE_MD)
+    .into()
+}
+
+fn toolbar(app: &App, tokens: Tokens) -> Element<'static, Message> {
+    let (theme_icon, theme_label) = match app.theme {
+        ThemePreference::Dark => (Icon::Sun, "Tema claro"),
+        ThemePreference::Light => (Icon::Moon, "Tema oscuro"),
+    };
+    card(
+        row![
+            icons::draw(Icon::Logo, tokens.logo),
+            text(PRODUCT_NAME).size(TEXT_LG).width(Fill),
+            action(
+                theme_icon,
+                theme_label,
+                app.theme_enabled().then_some(Message::ToggleTheme),
+                app.focus == Some(Control::Theme),
+                tokens,
+            ),
+            action(
+                Icon::Settings,
+                "Configuración",
+                Some(Message::TogglePanel(Panel::Settings)),
+                app.focus == Some(Control::Settings),
+                tokens,
+            ),
+            action(
+                Icon::User,
+                "Cuenta",
+                Some(Message::TogglePanel(Panel::Account)),
+                app.focus == Some(Control::Account),
+                tokens,
+            ),
+        ]
+        .align_y(Alignment::Center)
+        .spacing(SPACE_SM),
+        tokens,
+        false,
+    )
+    .into()
+}
+
+fn panel_view(app: &App, panel: Panel, tokens: Tokens) -> Element<'static, Message> {
+    let content = match panel {
+        Panel::Settings => {
+            let theme = match app.theme {
+                ThemePreference::Dark => "Apariencia: oscuro",
+                ThemePreference::Light => "Apariencia: claro",
+            };
+            column![
+                text("Configuración").size(TEXT_LG),
+                text(theme).size(TEXT_MD),
+                text("Cambia el tema desde la barra superior.")
+                    .size(TEXT_SM)
+                    .color(tokens.secondary),
+            ]
+        }
+        Panel::Account => {
+            let (name, session) = match app.account.session {
+                Session::Guest => ("Invitado", "Sesión: sin iniciar"),
+            };
+            let plan = match app.account.plan {
+                Plan::Free => "Plan Free",
+            };
+            column![
+                row![
+                    icons::draw(Icon::User, tokens.logo),
+                    text(name).size(TEXT_LG)
+                ]
+                .spacing(SPACE_SM)
+                .align_y(Alignment::Center),
+                text(plan).size(TEXT_MD),
+                text(session).size(TEXT_SM).color(tokens.secondary),
+                text("Solo uso local. No hay una cuenta vinculada.")
+                    .size(TEXT_SM)
+                    .color(tokens.secondary),
+            ]
+        }
+    };
+    card(content.spacing(SPACE_XS), tokens, true).into()
+}
+
+fn status(app: &App) -> Option<(&'static str, bool)> {
+    match app.phase {
+        Phase::Loading => return Some(("Cargando configuración…", false)),
+        Phase::Saving => return Some(("Guardando tema…", false)),
+        Phase::Ready => {}
+    }
+    app.notice.map(|notice| match notice {
+        Notice::Saved => ("Tema guardado en este equipo.", false),
+        Notice::InvalidSettings => (
+            "Configuración inválida. Al cambiar el tema se guardará una copia del archivo original.",
+            true,
+        ),
+        Notice::SettingsUnavailable => ("Configuración local no disponible. Se aplican los valores predeterminados al iniciar.", true),
+        Notice::NewerSettings => ("La configuración es de otra versión. Los cambios solo se aplican durante esta sesión.", true),
+        Notice::SaveFailed => ("No se pudo guardar el tema. El cambio sigue aplicado en esta sesión.", true),
+    })
+}

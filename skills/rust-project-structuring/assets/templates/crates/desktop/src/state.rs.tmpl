@@ -1,0 +1,83 @@
+use engine::account::Account;
+use iced::window;
+use platform::config::{SettingsStore, ThemePreference};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Panel {
+    Settings,
+    Account,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Control {
+    Theme,
+    Settings,
+    Account,
+}
+
+#[derive(Debug, Default, PartialEq, Eq)]
+pub enum Phase {
+    #[default]
+    Loading,
+    Ready,
+    Saving,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Notice {
+    Saved,
+    InvalidSettings,
+    SettingsUnavailable,
+    NewerSettings,
+    SaveFailed,
+}
+
+#[derive(Debug, Clone, Default)]
+pub struct LoadedSettings {
+    pub store: Option<SettingsStore>,
+    pub theme: ThemePreference,
+    pub notice: Option<Notice>,
+}
+
+#[derive(Default)]
+pub struct App {
+    pub theme: ThemePreference,
+    pub account: Account,
+    pub panel: Option<Panel>,
+    pub focus: Option<Control>,
+    pub notice: Option<Notice>,
+    pub phase: Phase,
+    pub store: Option<SettingsStore>,
+    pub closing: Option<window::Id>,
+}
+
+impl App {
+    pub fn theme_enabled(&self) -> bool {
+        self.phase == Phase::Ready
+    }
+
+    pub fn move_focus(&mut self, backwards: bool) {
+        let controls: &[Control] = if self.theme_enabled() {
+            &[Control::Theme, Control::Settings, Control::Account]
+        } else {
+            &[Control::Settings, Control::Account]
+        };
+        let last = controls.len() - 1;
+        let step = if backwards { last } else { 1 };
+        let next = controls
+            .iter()
+            .position(|control| Some(*control) == self.focus)
+            .map_or(if backwards { last } else { 0 }, |index| {
+                (index + step) % controls.len()
+            });
+        self.focus = Some(controls[next]);
+    }
+
+    pub fn toggle_panel(&mut self, panel: Panel) {
+        self.panel = if self.panel == Some(panel) {
+            None
+        } else {
+            Some(panel)
+        };
+    }
+}

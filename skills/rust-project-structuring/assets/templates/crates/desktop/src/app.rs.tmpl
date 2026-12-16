@@ -1,0 +1,62 @@
+use iced::{Subscription, Task, event, keyboard, window};
+
+use crate::message::Message;
+use crate::state::App;
+use crate::{theme, update, view};
+
+pub const PRODUCT_NAME: &str = "@@PRODUCT@@";
+
+pub fn run() -> iced::Result {
+    iced::application(boot, update::update, view::view)
+        .title(PRODUCT_NAME)
+        .theme(|app: &App| theme::iced_theme(app.theme))
+        .subscription(subscription)
+        .window(window::Settings {
+            size: theme::WINDOW_SIZE,
+            min_size: Some(theme::WINDOW_MIN),
+            exit_on_close_request: false,
+            ..window::Settings::default()
+        })
+        .run()
+}
+
+fn boot() -> (App, Task<Message>) {
+    (
+        App::default(),
+        Task::perform(update::load_settings(), Message::Loaded),
+    )
+}
+
+fn subscription(_app: &App) -> Subscription<Message> {
+    Subscription::batch([
+        window::close_requests().map(Message::Close),
+        keyboard::listen().filter_map(|event| {
+            use keyboard::Key::Named;
+            use keyboard::key::Named::{Enter, Escape, Space, Tab};
+
+            match event {
+                keyboard::Event::KeyPressed {
+                    key: Named(Tab),
+                    modifiers,
+                    ..
+                } if !modifiers.control() && !modifiers.alt() && !modifiers.logo() => {
+                    Some(Message::Tab(modifiers.shift()))
+                }
+                keyboard::Event::KeyReleased {
+                    key: Named(Enter | Space),
+                    modifiers,
+                    ..
+                } if modifiers.is_empty() => Some(Message::ActivateFocus),
+                keyboard::Event::KeyPressed {
+                    key: Named(Escape), ..
+                } => Some(Message::Dismiss),
+                _ => None,
+            }
+        }),
+        event::listen_with(|event, _, _| match event {
+            iced::Event::Mouse(iced::mouse::Event::ButtonPressed(iced::mouse::Button::Left))
+            | iced::Event::Window(window::Event::Unfocused) => Some(Message::ClearFocus),
+            _ => None,
+        }),
+    ])
+}

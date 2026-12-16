@@ -1,0 +1,15 @@
+#![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
+
+mod app;
+mod components;
+mod icons;
+mod message;
+mod state;
+mod theme;
+mod update;
+mod view;
+
+fn main() -> iced::Result {
+    platform::logging::init();
+    app::run()
+}

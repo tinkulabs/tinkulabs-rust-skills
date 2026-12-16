@@ -1,0 +1,25 @@
+[package]
+name = "@@REPOSITORY@@"
+description = "Aplicación de escritorio @@PRODUCT@@"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[package.metadata.tinkulabs]
+publisher = "Tinku Labs"
+organization = "tinkulabs"
+application-id = "@@APP_ID@@"
+app-user-model-id = "@@APP_ID@@"
+configuration-name = "@@CONFIG_NAME@@"
+
+[dependencies]
+engine = { package = "@@REPOSITORY@@-engine", path = "../engine" }
+platform = { package = "@@REPOSITORY@@-platform", path = "../platform" }
+iced.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+
+[lints]
+workspace = true

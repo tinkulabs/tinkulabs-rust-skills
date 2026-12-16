@@ -1,0 +1,23 @@
+# Instrucciones para @@PRODUCT@@
+
+## Propósito y límites
+
+Aplicación nativa local de Tinku Labs. El alcance funcional se define en [docs/product.md](docs/product.md). Mantén la experiencia Free funcional sin cuenta ni red. Usa Rust estable (edición 2024), Cargo Workspace, Iced y Tokio para tareas asíncronas; Serde/TOML, `directories`, `tracing` y `thiserror` para infraestructura. No introduzcas Electron, Tauri, WebView, un frontend web, Node.js, Python como runtime o un backend obligatorio.
+
+## Arquitectura
+
+- `crates/desktop`: Iced, ventanas, navegación, estado de presentación y errores para usuarios. Extiende el ciclo `Message` → `update` → `view`.
+- `crates/engine`: modelos, servicios, validaciones y errores de negocio sin Iced ni efectos de sistema.
+- `crates/platform`: configuración, archivos, rutas por usuario, integraciones del SO y logs. `desktop` depende de ambos; las bibliotecas no dependen entre sí ni de `desktop`.
+
+Introduce la nueva funcionalidad como caso de uso del dominio, añade adaptadores de plataforma solo cuando hagan falta y conéctala mediante mensajes y tareas. Mantén las operaciones intensivas y bloqueantes fuera del hilo de interfaz. Usa `Result` y errores tipados, nombres de código en inglés, texto visible en español y trazas sin secretos o datos personales. No uses `unsafe`; evita `unwrap` y `expect` para errores recuperables. Documenta las decisiones que cambian una frontera.
+
+## Diseño, configuración e identidad
+
+Extiende los tokens y componentes de `crates/desktop/src/theme.rs` y `components.rs`. Conserva contraste, foco de teclado, controles de tema, configuración y cuenta en la barra; oscuro es el predeterminado. Sin cambios de estado al alternar tema. Usa `ProjectDirs` para datos por usuario y preferencias TOML versionadas; separa caché, logs, datos y temporales, y usa el almacén seguro del SO para credenciales futuras.
+
+Empresa/publisher: **Tinku Labs**, organización **tinkulabs**. Repositorio y binario `@@REPOSITORY@@`; ID de aplicación y AppUserModelID declarado `@@APP_ID@@`; configuración `@@CONFIG_NAME@@`. Conserva esos identificadores y las rutas en las actualizaciones. Revisa [arquitectura](docs/architecture.md) antes de empaquetar.
+
+## Comandos
+
+Desde la raíz: `cargo run --locked`, `cargo fmt --all -- --check`, `cargo check --workspace --locked`, `cargo test --workspace --locked`, `cargo clippy --workspace --all-targets --locked -- -D warnings` y `cargo build --release --locked`. `scripts/check.ps1` reúne las comprobaciones de desarrollo. Si falta `Cargo.lock`, genéralo con Cargo y versiona el resultado. Haz el smoke test manual de [desarrollo](docs/development.md) al tocar la barra, el tema o la configuración.

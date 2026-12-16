@@ -1,0 +1,17 @@
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub enum Session {
+    #[default]
+    Guest,
+}
+
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub enum Plan {
+    #[default]
+    Free,
+}
+
+#[derive(Debug, Default)]
+pub struct Account {
+    pub session: Session,
+    pub plan: Plan,
+}

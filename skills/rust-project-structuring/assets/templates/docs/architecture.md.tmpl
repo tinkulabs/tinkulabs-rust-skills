@@ -1,0 +1,13 @@
+# Arquitectura de @@PRODUCT@@
+
+```text
+desktop (Iced)
+   ├── engine   (dominio)
+   └── platform (preferencias y sistema)
+```
+
+`desktop` traduce eventos a cambios de estado y tareas. Tokio ejecuta la E/S bloqueante de configuración fuera del hilo gráfico. `engine` inicia con los modelos independientes `Session` y `Plan`; las concesiones comerciales futuras (licencia y permisos) son conceptos separados. `platform` resuelve rutas por usuario y emite eventos `tracing` locales. No se usan servicios remotos.
+
+`ProjectDirs::from("com", "tinkulabs", "@@CONFIG_NAME@@")` resuelve `config_dir()/settings.toml`. El esquema v1 guarda el tema, recupera el predeterminado al encontrar datos inválidos y conserva un respaldo al guardar explícitamente. Si el esquema es más nuevo, la configuración no se sobrescribe. Usa `cache_dir()` para caché, `data_local_dir()` para datos locales, `state_dir()/logs` o `data_local_dir()/logs` para logs futuros, temporales únicos del SO y el almacén protegido del SO para credenciales.
+
+El manifiesto declara el publisher Tinku Labs y el AppUserModelID `@@APP_ID@@`. Esto no registra el ID en Windows; esa tarea corresponde al empaquetado, junto con la firma. Si se integra Velopack, preserva el ID y el directorio de configuración, y valida firma, canales y cambios de versión antes de distribuir.

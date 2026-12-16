@@ -1,0 +1,9 @@
+# Desarrollo
+
+En Windows, instala Rust con Rustup. Para el toolchain MSVC instala también Visual Studio Build Tools con la carga de trabajo Desktop development with C++ y el Windows SDK. `rust-toolchain.toml` selecciona Rust estable, rustfmt y Clippy. Cargo descarga dependencias en la primera compilación.
+
+Desde la raíz, crea `Cargo.lock` con `cargo generate-lockfile` solo si falta y versiona el resultado. Usa `cargo run --locked` para iniciar, `cargo build --release --locked` para compilar y `scripts/check.ps1` para ejecutar formato, comprobación, pruebas y Clippy. Los scripts PowerShell pueden invocarse desde otros directorios.
+
+Para una revisión de interfaz, entra como invitado, abre Cuenta, cambia el tema y verifica que el panel permanece. Cierra y abre para comprobar persistencia. Prueba `Tab`, `Shift+Tab`, `Enter`, espacio y `Esc`, el tamaño mínimo y el escalado DPI. Usa preferencias de un usuario de prueba para comprobar TOML inválido y respaldo sin afectar datos reales.
+
+Windows es la primera plataforma de validación. La base usa Iced nativo y `ProjectDirs`; macOS y Linux requieren su toolchain, bibliotecas del sistema y revisión de interfaz/paquetes antes de distribuir.

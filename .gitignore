@@ -1,0 +1,9 @@
+/tinku-demo/
+/target/
+**/target/
+*.tmp
+.env
+.env.*
+*.pem
+*.pfx
+*.key

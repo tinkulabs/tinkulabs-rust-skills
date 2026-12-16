@@ -1,0 +1,160 @@
+use iced::{Task, window};
+use platform::config::{ConfigError, SettingsStore};
+
+use crate::message::Message;
+use crate::state::{App, Control, LoadedSettings, Notice, Panel, Phase};
+
+pub async fn load_settings() -> LoadedSettings {
+    match tokio::task::spawn_blocking(read_settings).await {
+        Ok(loaded) => loaded,
+        Err(error) => {
+            tracing::warn!(
+                event = "settings_task_failed",
+                cancelled = error.is_cancelled()
+            );
+            LoadedSettings {
+                notice: Some(Notice::SettingsUnavailable),
+                ..LoadedSettings::default()
+            }
+        }
+    }
+}
+
+fn read_settings() -> LoadedSettings {
+    let store = match SettingsStore::discover() {
+        Ok(store) => store,
+        Err(error) => {
+            tracing::warn!(event = "settings_directory_unavailable", %error);
+            return LoadedSettings {
+                notice: Some(Notice::SettingsUnavailable),
+                ..LoadedSettings::default()
+            };
+        }
+    };
+    match store.load() {
+        Ok(theme) => LoadedSettings {
+            store: Some(store),
+            theme,
+            notice: None,
+        },
+        Err(error) => {
+            tracing::warn!(event = "settings_read_failed", %error);
+            let (store, notice) = match error {
+                ConfigError::UnsupportedVersion(_) => (None, Notice::NewerSettings),
+                ConfigError::Invalid => (Some(store), Notice::InvalidSettings),
+                _ => (Some(store), Notice::SettingsUnavailable),
+            };
+            LoadedSettings {
+                store,
+                notice: Some(notice),
+                ..LoadedSettings::default()
+            }
+        }
+    }
+}
+
+pub fn update(app: &mut App, message: Message) -> Task<Message> {
+    match message {
+        Message::Loaded(loaded) => {
+            app.store = loaded.store;
+            app.theme = loaded.theme;
+            app.notice = loaded.notice;
+            app.phase = Phase::Ready;
+        }
+        Message::ToggleTheme => return toggle_theme(app),
+        Message::SaveFinished(notice) => {
+            app.phase = Phase::Ready;
+            app.notice = Some(notice);
+            // Keep the window open on error so the notice can be read.
+            if let Some(id) = app.closing.take()
+                && notice == Notice::Saved
+            {
+                return window::close(id);
+            }
+        }
+        Message::TogglePanel(panel) => app.toggle_panel(panel),
+        Message::Tab(backwards) => app.move_focus(backwards),
+        Message::ActivateFocus => match app.focus {
+            Some(Control::Theme) => return toggle_theme(app),
+            Some(Control::Settings) => app.toggle_panel(Panel::Settings),
+            Some(Control::Account) => app.toggle_panel(Panel::Account),
+            None => {}
+        },
+        Message::ClearFocus => app.focus = None,
+        Message::Dismiss => {
+            app.panel = None;
+            app.notice = None;
+        }
+        Message::Close(id) if app.phase == Phase::Saving => app.closing = Some(id),
+        Message::Close(id) => return window::close(id),
+    }
+    Task::none()
+}
+
+fn toggle_theme(app: &mut App) -> Task<Message> {
+    if !app.theme_enabled() {
+        return Task::none();
+    }
+    app.theme = app.theme.toggled();
+    let Some(store) = app.store.clone() else {
+        // No writable store; retain the warning and apply the theme for this session.
+        if app.notice.is_none() {
+            app.notice = Some(Notice::SettingsUnavailable);
+        }
+        return Task::none();
+    };
+    let theme = app.theme;
+    app.notice = None;
+    app.phase = Phase::Saving;
+    Task::perform(
+        async move {
+            match tokio::task::spawn_blocking(move || store.save(theme)).await {
+                Ok(Ok(())) => Notice::Saved,
+                Ok(Err(error)) => {
+                    tracing::warn!(event = "settings_write_failed", %error);
+                    Notice::SaveFailed
+                }
+                Err(error) => {
+                    tracing::warn!(
+                        event = "settings_task_failed",
+                        cancelled = error.is_cancelled()
+                    );
+                    Notice::SaveFailed
+                }
+            }
+        },
+        Message::SaveFinished,
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use engine::account::{Plan, Session};
+    use platform::config::ThemePreference;
+
+    #[test]
+    fn changes_theme_without_resetting_account_or_open_panel() {
+        let mut app = App {
+            phase: Phase::Ready,
+            ..App::default()
+        };
+        let _ = update(&mut app, Message::TogglePanel(Panel::Account));
+        let _ = update(&mut app, Message::ToggleTheme);
+        assert_eq!(app.theme, ThemePreference::Light);
+        assert_eq!(app.panel, Some(Panel::Account));
+        assert_eq!(app.account.session, Session::Guest);
+        assert_eq!(app.account.plan, Plan::Free);
+    }
+
+    #[test]
+    fn keyboard_can_open_and_dismiss_guest_account_while_loading() {
+        let mut app = App::default();
+        let _ = update(&mut app, Message::Tab(true));
+        assert_eq!(app.focus, Some(Control::Account));
+        let _ = update(&mut app, Message::ActivateFocus);
+        assert_eq!(app.panel, Some(Panel::Account));
+        let _ = update(&mut app, Message::Dismiss);
+        assert_eq!(app.panel, None);
+    }
+}

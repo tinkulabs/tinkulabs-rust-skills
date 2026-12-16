@@ -1,0 +1,16 @@
+use iced::window;
+
+use crate::state::{LoadedSettings, Notice, Panel};
+
+#[derive(Debug, Clone)]
+pub enum Message {
+    Loaded(LoadedSettings),
+    ToggleTheme,
+    SaveFinished(Notice),
+    TogglePanel(Panel),
+    ClearFocus,
+    Tab(bool),
+    ActivateFocus,
+    Dismiss,
+    Close(window::Id),
+}
