@@ -14,6 +14,13 @@ pub fn run() -> iced::Result {
         .window(window::Settings {
             size: theme::WINDOW_SIZE,
             min_size: Some(theme::WINDOW_MIN),
+            decorations: !cfg!(target_os = "windows"),
+            #[cfg(target_os = "windows")]
+            platform_specific: window::settings::PlatformSpecific {
+                undecorated_shadow: true,
+                corner_preference: window::settings::platform::CornerPreference::Round,
+                ..window::settings::PlatformSpecific::default()
+            },
             exit_on_close_request: false,
             ..window::Settings::default()
         })
@@ -30,6 +37,8 @@ fn boot() -> (App, Task<Message>) {
 fn subscription(_app: &App) -> Subscription<Message> {
     Subscription::batch([
         window::close_requests().map(Message::Close),
+        #[cfg(target_os = "windows")]
+        window::resize_events().map(|(id, _)| Message::WindowResized(id)),
         keyboard::listen().filter_map(|event| {
             use keyboard::Key::Named;
             use keyboard::key::Named::{Enter, Escape, Space, Tab};

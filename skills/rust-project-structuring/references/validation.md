@@ -17,7 +17,7 @@ La prueba de mantenimiento `scripts/smoke-test.ps1`, relativa a la skill, usa un
 
 ## Prueba gráfica
 
-1. Ejecuta `cargo run --locked` en un entorno con pantalla, usando una cuenta de prueba sin preferencias previas de Tinku Demo. Comprueba el tema oscuro predeterminado, el espacio de trabajo y la versión.
+1. Ejecuta `cargo run --locked` en un entorno con pantalla, usando una cuenta de prueba sin preferencias previas de Tinku Demo. Comprueba el tema oscuro predeterminado, el espacio de trabajo, la versión y la barra compacta de borde a borde. En Windows prueba que solo haya una barra de título, arrastra desde el espacio libre, redimensiona por los bordes y esquinas, maximiza y restaura con doble clic, abre el menú del sistema con clic derecho y usa los botones de minimizar, maximizar/restaurar y cerrar.
 2. Abre Cuenta y comprueba `Invitado`, `Plan Free`, `Sesión: sin iniciar` y ausencia de una cuenta vinculada. Alterna a claro con un clic; el panel debe seguir abierto. Tras el guardado, cierra y reabre: el tema debe mantenerse.
 3. Abre Configuración y vuelve a oscuro con `Tab`/`Shift+Tab` y `Enter` o espacio. Valida el anillo de foco, `Esc`, hover y pressed. Comprueba ventana mínima y escalado del SO, idealmente al 125 % o al 150 %.
 4. En el perfil de prueba, introduce TOML inválido; confirma predeterminado y aviso, y verifica que al cambiar el tema aparece el respaldo. Prueba sin conectividad para verificar que el binario y la cuenta invitada funcionan sin servicios.

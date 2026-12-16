@@ -2,6 +2,9 @@ use engine::account::Account;
 use iced::window;
 use platform::config::{SettingsStore, ThemePreference};
 
+#[cfg(target_os = "windows")]
+use crate::message::WindowAction;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Panel {
     Settings,
@@ -13,6 +16,8 @@ pub enum Control {
     Theme,
     Settings,
     Account,
+    #[cfg(target_os = "windows")]
+    Window(WindowAction),
 }
 
 #[derive(Debug, Default, PartialEq, Eq)]
@@ -49,6 +54,8 @@ pub struct App {
     pub phase: Phase,
     pub store: Option<SettingsStore>,
     pub closing: Option<window::Id>,
+    #[cfg(target_os = "windows")]
+    pub maximized: bool,
 }
 
 impl App {
@@ -57,10 +64,21 @@ impl App {
     }
 
     pub fn move_focus(&mut self, backwards: bool) {
-        let controls: &[Control] = if self.theme_enabled() {
-            &[Control::Theme, Control::Settings, Control::Account]
+        let controls = [
+            Control::Theme,
+            Control::Settings,
+            Control::Account,
+            #[cfg(target_os = "windows")]
+            Control::Window(WindowAction::Minimize),
+            #[cfg(target_os = "windows")]
+            Control::Window(WindowAction::ToggleMaximize),
+            #[cfg(target_os = "windows")]
+            Control::Window(WindowAction::Close),
+        ];
+        let controls = if self.theme_enabled() {
+            &controls[..]
         } else {
-            &[Control::Settings, Control::Account]
+            &controls[1..]
         };
         let last = controls.len() - 1;
         let step = if backwards { last } else { 1 };

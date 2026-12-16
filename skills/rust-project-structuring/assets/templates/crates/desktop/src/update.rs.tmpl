@@ -2,6 +2,8 @@ use iced::{Task, window};
 use platform::config::{ConfigError, SettingsStore};
 
 use crate::message::Message;
+#[cfg(target_os = "windows")]
+use crate::message::WindowAction;
 use crate::state::{App, Control, LoadedSettings, Notice, Panel, Phase};
 
 pub async fn load_settings() -> LoadedSettings {
@@ -78,6 +80,8 @@ pub fn update(app: &mut App, message: Message) -> Task<Message> {
             Some(Control::Theme) => return toggle_theme(app),
             Some(Control::Settings) => app.toggle_panel(Panel::Settings),
             Some(Control::Account) => app.toggle_panel(Panel::Account),
+            #[cfg(target_os = "windows")]
+            Some(Control::Window(action)) => return window_action(action),
             None => {}
         },
         Message::ClearFocus => app.focus = None,
@@ -87,8 +91,31 @@ pub fn update(app: &mut App, message: Message) -> Task<Message> {
         }
         Message::Close(id) if app.phase == Phase::Saving => app.closing = Some(id),
         Message::Close(id) => return window::close(id),
+        #[cfg(target_os = "windows")]
+        Message::Window(action) => return window_action(action),
+        #[cfg(target_os = "windows")]
+        Message::ResizeWindow(direction) => {
+            return window::oldest().and_then(move |id| window::drag_resize(id, direction));
+        }
+        #[cfg(target_os = "windows")]
+        Message::WindowResized(id) => {
+            return window::is_maximized(id).map(Message::WindowMaximized);
+        }
+        #[cfg(target_os = "windows")]
+        Message::WindowMaximized(maximized) => app.maximized = maximized,
     }
     Task::none()
+}
+
+#[cfg(target_os = "windows")]
+fn window_action(action: WindowAction) -> Task<Message> {
+    window::oldest().and_then(move |id| match action {
+        WindowAction::Drag => window::drag(id),
+        WindowAction::SystemMenu => window::show_system_menu(id),
+        WindowAction::Minimize => window::minimize(id, true),
+        WindowAction::ToggleMaximize => window::toggle_maximize(id),
+        WindowAction::Close => Task::done(Message::Close(id)),
+    })
 }
 
 fn toggle_theme(app: &mut App) -> Task<Message> {
@@ -150,7 +177,9 @@ mod tests {
     #[test]
     fn keyboard_can_open_and_dismiss_guest_account_while_loading() {
         let mut app = App::default();
-        let _ = update(&mut app, Message::Tab(true));
+        let _ = update(&mut app, Message::Tab(false));
+        assert_eq!(app.focus, Some(Control::Settings));
+        let _ = update(&mut app, Message::Tab(false));
         assert_eq!(app.focus, Some(Control::Account));
         let _ = update(&mut app, Message::ActivateFocus);
         assert_eq!(app.panel, Some(Panel::Account));

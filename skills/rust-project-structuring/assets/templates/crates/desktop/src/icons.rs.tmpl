@@ -12,6 +12,14 @@ pub enum Icon {
     Moon,
     Settings,
     User,
+    #[cfg(target_os = "windows")]
+    Minimize,
+    #[cfg(target_os = "windows")]
+    Maximize,
+    #[cfg(target_os = "windows")]
+    Restore,
+    #[cfg(target_os = "windows")]
+    Close,
 }
 
 pub fn draw(icon: Icon, tint: Color) -> svg::Svg<'static> {
@@ -30,12 +38,36 @@ pub fn draw(icon: Icon, tint: Color) -> svg::Svg<'static> {
     static USER: LazyLock<svg::Handle> = LazyLock::new(|| {
         svg::Handle::from_memory(include_bytes!("../../../assets/icons/user.svg").as_slice())
     });
+    #[cfg(target_os = "windows")]
+    static MINIMIZE: LazyLock<svg::Handle> = LazyLock::new(|| {
+        svg::Handle::from_memory(include_bytes!("../../../assets/icons/minimize.svg").as_slice())
+    });
+    #[cfg(target_os = "windows")]
+    static MAXIMIZE: LazyLock<svg::Handle> = LazyLock::new(|| {
+        svg::Handle::from_memory(include_bytes!("../../../assets/icons/maximize.svg").as_slice())
+    });
+    #[cfg(target_os = "windows")]
+    static RESTORE: LazyLock<svg::Handle> = LazyLock::new(|| {
+        svg::Handle::from_memory(include_bytes!("../../../assets/icons/restore.svg").as_slice())
+    });
+    #[cfg(target_os = "windows")]
+    static CLOSE: LazyLock<svg::Handle> = LazyLock::new(|| {
+        svg::Handle::from_memory(include_bytes!("../../../assets/icons/close.svg").as_slice())
+    });
     let (handle, size) = match icon {
         Icon::Logo => (&LOGO, LOGO_SIZE),
         Icon::Sun => (&SUN, ICON_SIZE),
         Icon::Moon => (&MOON, ICON_SIZE),
         Icon::Settings => (&SETTINGS, ICON_SIZE),
         Icon::User => (&USER, ICON_SIZE),
+        #[cfg(target_os = "windows")]
+        Icon::Minimize => (&MINIMIZE, 14.0),
+        #[cfg(target_os = "windows")]
+        Icon::Maximize => (&MAXIMIZE, 14.0),
+        #[cfg(target_os = "windows")]
+        Icon::Restore => (&RESTORE, 14.0),
+        #[cfg(target_os = "windows")]
+        Icon::Close => (&CLOSE, 14.0),
     };
     svg::Svg::new((**handle).clone())
         .width(size)

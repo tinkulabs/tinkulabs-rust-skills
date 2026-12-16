@@ -13,4 +13,22 @@ pub enum Message {
     ActivateFocus,
     Dismiss,
     Close(window::Id),
+    #[cfg(target_os = "windows")]
+    Window(WindowAction),
+    #[cfg(target_os = "windows")]
+    ResizeWindow(window::Direction),
+    #[cfg(target_os = "windows")]
+    WindowResized(window::Id),
+    #[cfg(target_os = "windows")]
+    WindowMaximized(bool),
+}
+
+#[cfg(target_os = "windows")]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WindowAction {
+    Drag,
+    SystemMenu,
+    Minimize,
+    ToggleMaximize,
+    Close,
 }

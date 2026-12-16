@@ -1,9 +1,13 @@
-use iced::widget::{button, container, row, text};
-use iced::{Alignment, Element, Fill, widget};
+use std::time::Duration;
+
+use iced::widget::{button, container, text, tooltip};
+use iced::{Element, Fill, widget};
 
 use crate::icons::{self, Icon};
 use crate::message::Message;
-use crate::theme::{self, SPACE_MD, SPACE_SM, SPACE_XS, TEXT_SM, Tokens};
+use crate::theme::{self, HEADER_ACTION_SIZE, SPACE_MD, TEXT_SM, Tokens};
+#[cfg(target_os = "windows")]
+use crate::theme::{HEADER_HEIGHT, WINDOW_ACTION_WIDTH};
 
 pub fn action(
     icon: Icon,
@@ -11,18 +15,47 @@ pub fn action(
     message: Option<Message>,
     focused: bool,
     tokens: Tokens,
-) -> widget::Button<'static, Message> {
-    button(
-        row![
-            icons::draw(icon, tokens.secondary),
-            text(label).size(TEXT_SM)
-        ]
-        .align_y(Alignment::Center)
-        .spacing(SPACE_XS),
+) -> Element<'static, Message> {
+    let control = button(container(icons::draw(icon, tokens.secondary)).center(Fill))
+        .width(HEADER_ACTION_SIZE)
+        .height(HEADER_ACTION_SIZE)
+        .padding(0)
+        .on_press_maybe(message)
+        .style(move |_, status| theme::toolbar_button(tokens, status, focused));
+    action_hint(control, label, tokens)
+}
+
+#[cfg(target_os = "windows")]
+pub fn window_action(
+    icon: Icon,
+    label: &'static str,
+    action: crate::message::WindowAction,
+    focused: bool,
+    tokens: Tokens,
+) -> Element<'static, Message> {
+    let control = button(container(icons::draw(icon, tokens.secondary)).center(Fill))
+        .width(WINDOW_ACTION_WIDTH)
+        .height(HEADER_HEIGHT)
+        .padding(0)
+        .on_press(Message::Window(action))
+        .style(move |_, status| theme::toolbar_button(tokens, status, focused));
+    action_hint(control, label, tokens)
+}
+
+fn action_hint(
+    control: widget::Button<'static, Message>,
+    label: &'static str,
+    tokens: Tokens,
+) -> Element<'static, Message> {
+    tooltip(
+        control,
+        text(label).size(TEXT_SM),
+        tooltip::Position::Bottom,
     )
-    .padding([SPACE_SM, SPACE_MD])
-    .on_press_maybe(message)
-    .style(move |_, status| theme::toolbar_button(tokens, status, focused))
+    .delay(Duration::from_millis(350))
+    .gap(4)
+    .style(move |_| theme::surface(tokens, true))
+    .into()
 }
 
 pub fn card<'a>(

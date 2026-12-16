@@ -1,7 +1,7 @@
 use std::sync::LazyLock;
 
 use iced::widget::{button, container};
-use iced::{Border, Color, Theme, color};
+use iced::{Border, Color, Font, Theme, color, font};
 use platform::config::ThemePreference;
 
 pub const SPACE_XS: f32 = 4.0;
@@ -9,10 +9,18 @@ pub const SPACE_SM: f32 = 8.0;
 pub const SPACE_MD: f32 = 12.0;
 pub const SPACE_LG: f32 = 20.0;
 pub const ICON_SIZE: f32 = 18.0;
-pub const LOGO_SIZE: f32 = 28.0;
+pub const LOGO_SIZE: f32 = 24.0;
 pub const TEXT_SM: f32 = 13.0;
 pub const TEXT_MD: f32 = 15.0;
 pub const TEXT_LG: f32 = 20.0;
+pub const TITLE_FONT: Font = Font {
+    weight: font::Weight::Bold,
+    ..Font::DEFAULT
+};
+pub const HEADER_HEIGHT: f32 = 46.0;
+pub const HEADER_ACTION_SIZE: f32 = 34.0;
+#[cfg(target_os = "windows")]
+pub const WINDOW_ACTION_WIDTH: f32 = 44.0;
 pub const WINDOW_SIZE: iced::Size = iced::Size::new(800.0, 530.0);
 pub const WINDOW_MIN: iced::Size = iced::Size::new(580.0, 440.0);
 const RADIUS: f32 = 8.0;
@@ -25,7 +33,7 @@ pub struct Tokens {
     background: Color,
     surface: Color,
     elevated: Color,
-    border: Color,
+    pub border: Color,
     text: Color,
     pub secondary: Color,
     pub logo: Color,
@@ -103,20 +111,26 @@ pub fn surface(tokens: Tokens, raised: bool) -> container::Style {
     }
 }
 
+pub fn header_surface(tokens: Tokens) -> container::Style {
+    container::Style {
+        background: Some(tokens.surface.into()),
+        ..container::Style::default()
+    }
+}
+
 pub fn toolbar_button(tokens: Tokens, status: button::Status, focused: bool) -> button::Style {
-    let (background, foreground) = match status {
-        button::Status::Active => (tokens.surface, tokens.text),
-        button::Status::Hovered => (tokens.elevated, tokens.text),
-        button::Status::Pressed => (tokens.pressed, tokens.text),
-        button::Status::Disabled => (tokens.elevated, tokens.secondary),
+    let background = match status {
+        button::Status::Active => None,
+        button::Status::Hovered | button::Status::Disabled => Some(tokens.elevated.into()),
+        button::Status::Pressed => Some(tokens.pressed.into()),
     };
     button::Style {
-        background: Some(background.into()),
-        text_color: foreground,
+        background,
+        // Hover and pressed fills use the same radius as the focus ring.
         border: if focused {
             border(tokens.focus, 2.0)
         } else {
-            border(tokens.border, 1.0)
+            border(Color::TRANSPARENT, 0.0)
         },
         ..button::Style::default()
     }

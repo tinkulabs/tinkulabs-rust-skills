@@ -14,7 +14,9 @@ Introduce la nueva funcionalidad como caso de uso del dominio, añade adaptadore
 
 ## Diseño, configuración e identidad
 
-Extiende los tokens y componentes de `crates/desktop/src/theme.rs` y `components.rs`. Conserva contraste, foco de teclado, controles de tema, configuración y cuenta en la barra; oscuro es el predeterminado. Sin cambios de estado al alternar tema. Usa `ProjectDirs` para datos por usuario y preferencias TOML versionadas; separa caché, logs, datos y temporales, y usa el almacén seguro del SO para credenciales futuras.
+Extiende los tokens y componentes de `crates/desktop/src/theme.rs` y `components.rs`. Mantén una barra superior compacta de borde a borde: marca y nombre a la izquierda, búsqueda o pestañas al centro si el producto las necesita, y tema, configuración y cuenta a la derecha. En Windows, integra los controles de ventana en esa misma fila y conserva espacio para arrastrar; en macOS y Linux respeta los controles del sistema. Usa separadores sutiles y conserva el contraste, las descripciones de iconos y el foco de teclado.
+
+Oscuro es el tema predeterminado; al alternarlo conserva el estado del área de trabajo. Usa `ProjectDirs` para datos por usuario y preferencias TOML versionadas; separa caché, logs, datos y temporales, y usa el almacén seguro del SO para credenciales futuras.
 
 Empresa/publisher: **Tinku Labs**, organización **tinkulabs**. Repositorio y binario `@@REPOSITORY@@`; ID de aplicación y AppUserModelID declarado `@@APP_ID@@`; configuración `@@CONFIG_NAME@@`. Conserva esos identificadores y las rutas en las actualizaciones. Revisa [arquitectura](docs/architecture.md) antes de empaquetar.
 
