@@ -11,6 +11,17 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Validate skill frontmatter and links
+        shell: pwsh
+        run: |
+          Get-ChildItem -Path skills -Directory | ForEach-Object {
+            $skillFile = Join-Path $_.FullName 'SKILL.md'
+            if (-not (Test-Path -LiteralPath $skillFile)) { throw "Missing SKILL.md in $($_.Name)" }
+            $raw = Get-Content -LiteralPath $skillFile -Raw
+            if ($raw -notmatch "(?ms)^---\r?\n.*?^name:\s*$([Regex]::Escape($_.Name))\r?\n.*?^description:\s*\S+.*?^---\r?\n") {
+              throw "Invalid frontmatter in $skillFile"
+            }
+          }
       - name: Validate Windows scaffold
         shell: pwsh
         run: ./skills/rust-project-structuring/scripts/smoke-test.ps1 -ValidateRust

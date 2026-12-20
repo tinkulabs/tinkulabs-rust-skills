@@ -16,7 +16,12 @@ pub fn action(
     focused: bool,
     tokens: Tokens,
 ) -> Element<'static, Message> {
-    let control = button(container(icons::draw(icon, tokens.secondary)).center(Fill))
+    let tint = if message.is_some() {
+        tokens.icon
+    } else {
+        tokens.disabled
+    };
+    let control = button(container(icons::draw(icon, tint)).center(Fill))
         .width(HEADER_ACTION_SIZE)
         .height(HEADER_ACTION_SIZE)
         .padding(0)
@@ -33,7 +38,7 @@ pub fn window_action(
     focused: bool,
     tokens: Tokens,
 ) -> Element<'static, Message> {
-    let control = button(container(icons::draw(icon, tokens.secondary)).center(Fill))
+    let control = button(container(icons::draw(icon, tokens.icon)).center(Fill))
         .width(WINDOW_ACTION_WIDTH)
         .height(HEADER_HEIGHT)
         .padding(0)

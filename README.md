@@ -6,7 +6,8 @@ Estándares reutilizables para desarrollar aplicaciones de escritorio nativas de
 
 | Skill | Cuándo usarla |
 | --- | --- |
-| [`rust-project-structuring`](skills/rust-project-structuring/SKILL.md) | Al iniciar o adaptar la base Rust + Iced de un producto `tinku-*`: workspace, interfaz local, configuración y documentación para agentes. |
+| [`rust-project-structuring`](skills/rust-project-structuring/SKILL.md) | Al iniciar o adaptar la base Rust + Iced de un producto `tinku-*`: workspace (`desktop` / `engine` / `platform`), barra integrada de `46 px`, configuración local y `AGENTS.md`. |
+| [`tinku-iced-ui`](skills/tinku-iced-ui/SKILL.md) | Al diseñar o implementar pantallas, barras, paneles, estados e IA en `crates/desktop` siguiendo el sistema de diseño **Tinku Cobalt · Pure Black** (`design.tinkulabs.com/desktop`). |
 
 ## Instalar una skill
 

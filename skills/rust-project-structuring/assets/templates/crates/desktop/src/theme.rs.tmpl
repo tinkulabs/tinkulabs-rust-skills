@@ -24,47 +24,63 @@ pub const WINDOW_ACTION_WIDTH: f32 = 44.0;
 pub const WINDOW_SIZE: iced::Size = iced::Size::new(800.0, 530.0);
 pub const WINDOW_MIN: iced::Size = iced::Size::new(580.0, 440.0);
 const RADIUS: f32 = 8.0;
-const BRAND: Color = color!(0x0066FF);
-const BRAND_HOVER: Color = color!(0x0052CC);
-const BRAND_ACCENT: Color = color!(0x3385FF);
+const COBALT: Color = color!(0x2455E6);
 
 #[derive(Clone, Copy)]
 pub struct Tokens {
     background: Color,
+    toolbar: Color,
     surface: Color,
     elevated: Color,
+    hover: Color,
+    pressed: Color,
     pub border: Color,
     text: Color,
     pub secondary: Color,
+    pub icon: Color,
+    pub disabled: Color,
     pub logo: Color,
     pub error: Color,
+    success: Color,
+    warning: Color,
     focus: Color,
-    pressed: Color,
 }
 
 const DARK: Tokens = Tokens {
-    background: color!(0x0D1117),
-    surface: color!(0x161B22),
-    elevated: color!(0x21262D),
-    border: color!(0x30363D),
-    text: color!(0xF0F6FC),
-    secondary: color!(0xA1AAB8),
-    logo: BRAND_ACCENT,
-    error: color!(0xFFA7A0),
-    focus: color!(0x66A3FF),
-    pressed: color!(0x253756),
+    background: color!(0x000000),
+    toolbar: color!(0x0C0C0C),
+    surface: color!(0x101010),
+    elevated: color!(0x191919),
+    hover: color!(0x202020),
+    pressed: color!(0x292929),
+    border: color!(0x292929),
+    text: color!(0xF5F7FA),
+    secondary: color!(0xA1A1AA),
+    icon: color!(0xE4E4E7),
+    disabled: color!(0x636363),
+    logo: Color::WHITE,
+    error: color!(0xFF626F),
+    success: color!(0x34D399),
+    warning: color!(0xFBBF24),
+    focus: color!(0x89ABFF),
 };
 const LIGHT: Tokens = Tokens {
-    background: color!(0xF5F7FA),
+    background: color!(0xF7F8FA),
+    toolbar: Color::WHITE,
     surface: Color::WHITE,
-    elevated: color!(0xEEF2F7),
-    border: color!(0xDDE3EA),
-    text: color!(0x111827),
-    secondary: color!(0x52627A),
-    logo: BRAND,
-    error: color!(0xA32020),
-    focus: BRAND_HOVER,
-    pressed: color!(0xDBE8FF),
+    elevated: color!(0xEEF1F6),
+    hover: color!(0xEEF1F6),
+    pressed: color!(0xE4E8EF),
+    border: color!(0xDCE2EB),
+    text: color!(0x0B1019),
+    secondary: color!(0x526176),
+    icon: color!(0x526176),
+    disabled: color!(0x8A94A3),
+    logo: COBALT,
+    error: color!(0xB5223B),
+    success: color!(0x05744E),
+    warning: color!(0x895300),
+    focus: COBALT,
 };
 
 pub fn tokens(preference: ThemePreference) -> Tokens {
@@ -75,23 +91,22 @@ pub fn tokens(preference: ThemePreference) -> Tokens {
 }
 
 pub fn iced_theme(preference: ThemePreference) -> Theme {
-    fn make(name: &str, tokens: Tokens, semantic: iced::theme::Palette) -> Theme {
+    fn make(name: &str, tokens: Tokens) -> Theme {
         Theme::custom(
             name.to_owned(),
             iced::theme::Palette {
                 background: tokens.background,
                 text: tokens.text,
-                primary: BRAND,
+                primary: COBALT,
+                success: tokens.success,
+                warning: tokens.warning,
                 danger: tokens.error,
-                ..semantic
             },
         )
     }
 
-    static DARK_THEME: LazyLock<Theme> =
-        LazyLock::new(|| make("Tinku Dark", DARK, iced::theme::Palette::DARK));
-    static LIGHT_THEME: LazyLock<Theme> =
-        LazyLock::new(|| make("Tinku Light", LIGHT, iced::theme::Palette::LIGHT));
+    static DARK_THEME: LazyLock<Theme> = LazyLock::new(|| make("Tinku Pure Black", DARK));
+    static LIGHT_THEME: LazyLock<Theme> = LazyLock::new(|| make("Tinku Light", LIGHT));
     match preference {
         ThemePreference::Dark => DARK_THEME.clone(),
         ThemePreference::Light => LIGHT_THEME.clone(),
@@ -113,20 +128,19 @@ pub fn surface(tokens: Tokens, raised: bool) -> container::Style {
 
 pub fn header_surface(tokens: Tokens) -> container::Style {
     container::Style {
-        background: Some(tokens.surface.into()),
+        background: Some(tokens.toolbar.into()),
         ..container::Style::default()
     }
 }
 
 pub fn toolbar_button(tokens: Tokens, status: button::Status, focused: bool) -> button::Style {
     let background = match status {
-        button::Status::Active => None,
-        button::Status::Hovered | button::Status::Disabled => Some(tokens.elevated.into()),
+        button::Status::Active | button::Status::Disabled => None,
+        button::Status::Hovered => Some(tokens.hover.into()),
         button::Status::Pressed => Some(tokens.pressed.into()),
     };
     button::Style {
         background,
-        // Hover and pressed fills use the same radius as the focus ring.
         border: if focused {
             border(tokens.focus, 2.0)
         } else {
@@ -153,16 +167,18 @@ mod tests {
         for tokens in [DARK, LIGHT] {
             for background in [
                 tokens.background,
+                tokens.toolbar,
                 tokens.surface,
                 tokens.elevated,
+                tokens.hover,
                 tokens.pressed,
             ] {
-                for foreground in [tokens.text, tokens.secondary, tokens.error] {
+                for foreground in [tokens.text, tokens.secondary, tokens.icon, tokens.error] {
                     assert!(foreground.relative_contrast(background) >= 4.5);
                 }
                 assert!(tokens.focus.relative_contrast(background) >= 3.0);
             }
-            assert!(tokens.logo.relative_contrast(tokens.surface) >= 3.0);
+            assert!(tokens.logo.relative_contrast(tokens.toolbar) >= 3.0);
         }
     }
 }

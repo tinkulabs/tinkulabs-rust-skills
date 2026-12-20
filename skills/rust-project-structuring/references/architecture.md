@@ -17,6 +17,7 @@ El workspace es virtual. `desktop → engine` y `desktop → platform`; `engine`
 | `rust-authentication` | API de sesión en `engine`, adaptadores de email/OAuth y almacén seguro en `platform`; avatar, nombre, correo y cierre de sesión desde `desktop`. Cuenta compartida con consentimiento y alcance explícito. |
 | `rust-license-management` | Modelo de licencia Lifetime, permisos y política Free/Pro en `engine`; verificación y dispositivos mediante adaptadores; presentación en cuenta. |
 | `rust-auto-updater` | Adaptador Velopack en `platform`; `desktop` comunica estados y pide confirmación. Mantener semver, ID, canales estable/beta, migraciones de datos y rollback. Usar GitHub Releases como distribución cuando se autorice, validar firma y procedencia, y probar los deltas y el fallback completo. |
+| `tinku-iced-ui` | Implementar pantallas, barras, paneles, estados e IA en `crates/desktop` con tokens Tinku Pure Black / Light. |
 | `rust-design-system` | Extraer tokens, iconos y componentes Iced de `desktop` a una dependencia compartida cuando exista un segundo consumidor. |
 | `rust-ai-integration` | Casos de uso en `engine`, proveedores locales o remotos opcionales en adaptadores y tareas cancelables en `desktop`. |
 | `rust-mcp-integration` | Cliente en `platform`, permisos por operación y adaptadores a casos de uso de `engine`. |
